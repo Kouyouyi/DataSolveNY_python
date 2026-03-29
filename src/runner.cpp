@@ -1,0 +1,169 @@
+#include "stdafx.h"
+#include "DataSolveLib.h"
+
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::string JsonEscape(const char* s)
+{
+    std::ostringstream out;
+    out << '"';
+    if (s != nullptr)
+    {
+        for (const unsigned char* p = reinterpret_cast<const unsigned char*>(s); *p != '\0'; ++p)
+        {
+            switch (*p)
+            {
+            case '\\': out << "\\\\"; break;
+            case '"': out << "\\\""; break;
+            case '\b': out << "\\b"; break;
+            case '\f': out << "\\f"; break;
+            case '\n': out << "\\n"; break;
+            case '\r': out << "\\r"; break;
+            case '\t': out << "\\t"; break;
+            default:
+                if (*p < 0x20)
+                {
+                    char buf[8];
+                    std::snprintf(buf, sizeof(buf), "\\u%04x", *p);
+                    out << buf;
+                }
+                else
+                {
+                    out << static_cast<char>(*p);
+                }
+            }
+        }
+    }
+    out << '"';
+    return out.str();
+}
+
+int RunAnalysis(const std::string& workdir, const std::string& tpb, const std::string& output_json)
+{
+    AlgInit(const_cast<char*>(workdir.c_str()), static_cast<int>(workdir.size()));
+
+    File4Nodejs file_info{};
+    int32_t set_file_ret = SetFile(const_cast<char*>(tpb.c_str()), static_cast<int32_t>(tpb.size()), &file_info);
+    if (set_file_ret <= 0)
+    {
+        std::cerr << "SetFile failed: " << set_file_ret << "\n";
+        return 2;
+    }
+
+    int channel_offset[CH_N] = { 0 };
+    SetChannelOffset(channel_offset, CH_N);
+
+    uint8_t begin_ret = BeginAnalyse(0, nullptr, 0);
+    if (begin_ret == 0)
+    {
+        std::cerr << "BeginAnalyse failed\n";
+        return 3;
+    }
+
+    uint32_t current_use = 0;
+    uint32_t current_count = 0;
+    uint32_t wound_count = 0;
+    uint8_t is_finish = 0;
+    while (is_finish == 0)
+    {
+        GetAnalyseProcess(&current_use, &current_count, &wound_count, &is_finish);
+        Sleep(10);
+    }
+
+    FileSolveInfo solve_info{};
+    GetSolveInfoItemCount(&solve_info);
+
+    std::vector<BackAction> backs(solve_info.BackCount);
+    std::vector<BLOCK_B4Nodejs> blocks(solve_info.BlockCount);
+    std::vector<Position_Mark_RAW> marks(solve_info.MarkCount);
+    std::vector<Wound4Nodejs> wounds(solve_info.WoundCount);
+    std::vector<Position_Mark_RAW> manual_marks(solve_info.QualityInfo.ManualMarkCount);
+    std::vector<LoseCouple> lose_couples(solve_info.QualityInfo.LoseCoupleCount);
+    std::vector<ErroeRect> error_rects(solve_info.QualityInfo.ErroeRectCount);
+    std::vector<LoseDetect> lose_detects(solve_info.QualityInfo.LoseDetectCount);
+
+    solve_info.Backs = backs.data();
+    solve_info.Blocks = blocks.data();
+    solve_info.Marks = marks.data();
+    solve_info.Wounds = wounds.data();
+    solve_info.QualityInfo.ManualMarKs = manual_marks.data();
+    solve_info.QualityInfo.LoseCouples = lose_couples.data();
+    solve_info.QualityInfo.ErroeRects = error_rects.data();
+    solve_info.QualityInfo.LoseDetects = lose_detects.data();
+    GetSolveInfo(&solve_info);
+
+    std::ofstream out(output_json);
+    if (!out)
+    {
+        std::cerr << "Failed to open output json: " << output_json << "\n";
+        return 4;
+    }
+
+    out << "{\n";
+    out << "  \"tpb\": " << JsonEscape(tpb.c_str()) << ",\n";
+    out << "  \"wound_count\": " << solve_info.WoundCount << ",\n";
+    out << "  \"wounds\": [\n";
+    for (int i = 0; i < solve_info.WoundCount; ++i)
+    {
+        const Wound4Nodejs& w = wounds[i];
+        out << "    {\n";
+        out << "      \"indexL\": " << w.Step2 << ",\n";
+        out << "      \"block\": " << w.Block << ",\n";
+        out << "      \"step\": " << w.Step << ",\n";
+        out << "      \"step2\": " << w.Step2 << ",\n";
+        out << "      \"step_left\": " << w.StepLeft << ",\n";
+        out << "      \"row1\": " << static_cast<int>(w.Row1) << ",\n";
+        out << "      \"row2\": " << static_cast<int>(w.Row2) << ",\n";
+        out << "      \"x_size\": " << w.XSize << ",\n";
+        out << "      \"y_size\": " << w.YSize << ",\n";
+        out << "      \"place\": " << w.Place << ",\n";
+        out << "      \"type\": " << w.Type << ",\n";
+        out << "      \"degree\": " << w.Degree << ",\n";
+        out << "      \"walk\": " << w.Walk << ",\n";
+        out << "      \"walk2\": " << w.Walk2 << ",\n";
+        out << "      \"lat\": " << w.Lat << ",\n";
+        out << "      \"log\": " << w.Log << ",\n";
+        out << "      \"manual\": " << static_cast<int>(w.Manual) << ",\n";
+        out << "      \"equ_type\": " << static_cast<int>(w.equType) << ",\n";
+        out << "      \"is_bridge\": " << static_cast<int>(w.IsBridge) << ",\n";
+        out << "      \"is_tunnel\": " << static_cast<int>(w.IsTunnel) << ",\n";
+        out << "      \"is_curve\": " << static_cast<int>(w.IsCurve) << ",\n";
+        out << "      \"is_joint\": " << static_cast<int>(w.IsJoint) << ",\n";
+        out << "      \"is_sew\": " << static_cast<int>(w.IsSew) << ",\n";
+        out << "      \"is_screw_hole\": " << static_cast<int>(w.IsScrewHole) << ",\n";
+        out << "      \"is_guide_hole\": " << static_cast<int>(w.IsGuideHole) << ",\n";
+        out << "      \"result\": " << JsonEscape(w.Result) << ",\n";
+        out << "      \"according\": " << JsonEscape(w.According) << "\n";
+        out << "    }";
+        if (i + 1 != solve_info.WoundCount)
+        {
+            out << ",";
+        }
+        out << "\n";
+    }
+    out << "  ]\n";
+    out << "}\n";
+    out.close();
+
+    ShutDown();
+    return 0;
+}
+
+} // namespace
+
+int main(int argc, char** argv)
+{
+    if (argc != 4)
+    {
+        std::cerr << "Usage: datasolve_runner <workdir> <tpb> <output_json>\n";
+        return 1;
+    }
+    return RunAnalysis(argv[1], argv[2], argv[3]);
+}
