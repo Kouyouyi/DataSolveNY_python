@@ -5,6 +5,7 @@ import argparse
 import csv
 import ctypes as c
 import json
+import io
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -664,18 +665,20 @@ def wd_to_float(wd: W_D) -> float:
     return wd.Km + 0.001 * wd.m + 0.000001 * wd.mm
 
 
-def parse_tpb(tpb_path: Path, include_row_wounds: bool = False) -> dict[str, Any]:
-    raw = tpb_path.read_bytes()
+def load_tpb_layout(raw: bytes) -> tuple[F_HEAD, str, bool, int]:
     if len(raw) < FILE_HEAD_SIZE:
         raise ValueError("tpB file smaller than file header")
 
     head = F_HEAD.from_buffer_copy(raw[:FILE_HEAD_SIZE])
     device_num = cstr(bytes(head.DeviceNum))
-    is_pt = len(device_num) >= 3 and device_num[2] == "P" or (device_num[:1] == "P")
+    is_pt = (len(device_num) >= 3 and device_num[2] == "P") or (device_num[:1] == "P")
     height = ROW + 1 if is_pt else ROW
+    return head, device_num, is_pt, height
 
-    blocks: list[dict[str, Any]] = []
-    wounds: list[dict[str, Any]] = []
+
+def iter_blocks(raw: bytes) -> tuple[tuple[int, int, BLOCK, int, int], ...]:
+    head, _, _, _ = load_tpb_layout(raw)
+    items: list[tuple[int, int, BLOCK, int, int]] = []
     logical_begin_step = 0
     offset = FILE_HEAD_SIZE
     block_index = 0
@@ -690,6 +693,231 @@ def parse_tpb(tpb_path: Path, include_row_wounds: bool = False) -> dict[str, Any
         if data_end > len(raw):
             break
 
+        items.append((block_index, logical_begin_step, block, data_begin, data_end))
+        logical_begin_step += block.row
+        offset = data_end
+        block_index += 1
+
+    return tuple(items)
+
+
+def get_block_context(raw: bytes, target_block_index: int) -> dict[str, Any]:
+    head, device_num, is_pt, height = load_tpb_layout(raw)
+    for block_index, logical_begin_step, block, data_begin, data_end in iter_blocks(raw):
+        if block_index != target_block_index:
+            continue
+        grid, data_checksum = rle64_decompress_loop2loop(
+            block_index=block_index,
+            compressed=raw[data_begin:data_end],
+            width=COLUMN,
+            height=height,
+            logical_cols=block.row,
+        )
+        return {
+            "head": head,
+            "device_num": device_num,
+            "is_pt": is_pt,
+            "height": height,
+            "block_index": block_index,
+            "logical_begin_step": logical_begin_step,
+            "block": block,
+            "file_offset": data_begin - BLOCK_HEAD_SIZE,
+            "data_begin": data_begin,
+            "data_end": data_end,
+            "data_checksum": data_checksum,
+            "grid": grid,
+        }
+    raise IndexError(f"block {target_block_index} out of range")
+
+
+def build_brief_rows(result: dict[str, Any]) -> list[list[Any]]:
+    rows: list[list[Any]] = []
+    for wound in result["wounds"]:
+        line_wound2 = wound["line_wound2"] or {}
+        export_fields = wound.get("wound_export", {})
+        rows.append(
+            [
+                wound["indexL"],
+                wound["walk"],
+                export_fields.get("place_label", "未知"),
+                export_fields.get("type_label", ""),
+                export_fields.get("degree_label", "未知"),
+                export_fields.get("place_code", ""),
+                wound["block"],
+                wound["step_in_block"],
+                wound["raw_step"],
+                export_fields.get("type_code", ""),
+                export_fields.get("degree_code", ""),
+                export_fields.get("place_source", "unknown"),
+                export_fields.get("type_source", "unknown"),
+                export_fields.get("degree_source", "unknown"),
+                line_wound2.get("type_code", ""),
+                line_wound2.get("other", ""),
+                int(wound["is_curve"]),
+                int(wound["is_bridge"]),
+                int(wound["is_tunnel"]),
+                int(wound["is_fork"]),
+            ]
+        )
+    return rows
+
+
+def format_brief_csv(result: dict[str, Any]) -> str:
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "indexL",
+            "walk",
+            "伤损位置",
+            "伤损类型",
+            "伤损程度",
+            "place_code",
+            "block",
+            "step_in_block",
+            "raw_step",
+            "type_code",
+            "degree_code",
+            "place_source",
+            "type_source",
+            "degree_source",
+            "embedded_type_code",
+            "embedded_other",
+            "is_curve",
+            "is_bridge",
+            "is_tunnel",
+            "is_fork",
+        ]
+    )
+    writer.writerows(build_brief_rows(result))
+    return output.getvalue()
+
+
+def extract_wound_window(tpb_path: Path, block_index: int, step_in_block: int, step_radius: int = 48) -> dict[str, Any]:
+    raw = tpb_path.read_bytes()
+    context = get_block_context(raw, block_index)
+    head: F_HEAD = context["head"]
+    block: BLOCK = context["block"]
+    grid: list[int] = context["grid"]
+    logical_begin_step = context["logical_begin_step"]
+    is_pt = context["is_pt"]
+
+    if step_in_block < 0 or step_in_block >= block.row:
+        raise IndexError(f"step {step_in_block} out of range for block {block_index}")
+
+    start_step = max(0, step_in_block - step_radius)
+    end_step = min(block.row - 1, step_in_block + step_radius)
+    visible_step_count = end_step - start_step + 1
+
+    draw1_matrix: list[list[int]] = []
+    draw2_matrix: list[list[int]] = []
+    alarm_matrix: list[list[int]] = []
+    weight_matrix: list[list[int]] = []
+    wound_bits_matrix: list[list[int]] = []
+    max_draw1 = 0
+    max_draw2 = 0
+    max_alarm = 0
+    row_hit_count = 0
+
+    for row in range(VALID_ROW):
+        draw1_row: list[int] = []
+        draw2_row: list[int] = []
+        alarm_row: list[int] = []
+        weight_row: list[int] = []
+        wound_row: list[int] = []
+        for q in range(start_step, end_step + 1):
+            point = decode_b_point(grid[row * COLUMN + q])
+            draw1_row.append(point.draw1)
+            draw2_row.append(point.draw2)
+            alarm_row.append(point.alarm)
+            weight_row.append(point.weight)
+            wound_row.append(point.wound)
+            max_draw1 = max(max_draw1, point.draw1)
+            max_draw2 = max(max_draw2, point.draw2)
+            max_alarm = max(max_alarm, point.alarm)
+            if point.wound:
+                row_hit_count += 1
+        draw1_matrix.append(draw1_row)
+        draw2_matrix.append(draw2_row)
+        alarm_matrix.append(alarm_row)
+        weight_matrix.append(weight_row)
+        wound_bits_matrix.append(wound_row)
+
+    steps: list[dict[str, Any]] = []
+    for q in range(start_step, end_step + 1):
+        logical_step = logical_begin_step + q
+        raw_step = block.indexL + q
+        mark = decode_b_mark(grid[VALID_ROW * COLUMN + q])
+        line_wound = decode_b_wound(grid[(ROW - 1) * COLUMN + q])
+        line_wound2 = decode_b_wound(grid[ROW * COLUMN + q]) if is_pt else BWound(0, 0, 0)
+        export_fields = build_export_fields(line_wound, line_wound2, is_pt)
+        steps.append(
+            {
+                "step_in_block": q,
+                "logical_step": logical_step,
+                "raw_step": raw_step,
+                "walk": wd_to_float(block.walk) + q * float(head.step) * 1e-6,
+                "is_curve": bool(mark.mark & MARK_CURVE),
+                "is_bridge": bool(mark.mark & MARK_QIAO),
+                "is_tunnel": bool(mark.mark & MARK_TUNNEL),
+                "is_fork": bool(mark.mark & MARK_FORK),
+                "mark_flags": mark.mark,
+                "line_wound": decode_line_wound_fields(line_wound),
+                "line_wound2": (
+                    {
+                        "mark_bits": line_wound2.w_mark,
+                        "type_code": line_wound2.w_code,
+                        "type_label": WOUND_TYPE_STANDARD_LABELS.get(line_wound2.w_code, ""),
+                        "other": line_wound2.other,
+                    }
+                    if is_pt
+                    else None
+                ),
+                "wound_export": export_fields,
+            }
+        )
+
+    center_index = step_in_block - start_step
+    center_step_data = steps[center_index]
+
+    return {
+        "tpb": str(tpb_path),
+        "device_num": context["device_num"],
+        "is_pt": is_pt,
+        "block": block_index,
+        "block_row_count": block.row,
+        "visible_step_count": visible_step_count,
+        "step_in_block_center": step_in_block,
+        "step_in_block_start": start_step,
+        "step_in_block_end": end_step,
+        "logical_step_start": logical_begin_step + start_step,
+        "logical_step_end": logical_begin_step + end_step,
+        "row_count": VALID_ROW,
+        "max_draw1": max_draw1,
+        "max_draw2": max_draw2,
+        "max_alarm": max_alarm,
+        "row_hit_count": row_hit_count,
+        "center_step": center_step_data,
+        "steps": steps,
+        "matrices": {
+            "draw1": draw1_matrix,
+            "draw2": draw2_matrix,
+            "alarm": alarm_matrix,
+            "weight": weight_matrix,
+            "wound_bits": wound_bits_matrix,
+        },
+    }
+
+
+def parse_tpb(tpb_path: Path, include_row_wounds: bool = False) -> dict[str, Any]:
+    raw = tpb_path.read_bytes()
+    head, device_num, is_pt, height = load_tpb_layout(raw)
+
+    blocks: list[dict[str, Any]] = []
+    wounds: list[dict[str, Any]] = []
+    block_index = 0
+
+    for block_index, logical_begin_step, block, data_begin, data_end in iter_blocks(raw):
         grid, data_checksum = rle64_decompress_loop2loop(
             block_index=block_index,
             compressed=raw[data_begin:data_end],
@@ -700,7 +928,7 @@ def parse_tpb(tpb_path: Path, include_row_wounds: bool = False) -> dict[str, Any
 
         block_info = {
             "block": block_index,
-            "file_offset": offset,
+            "file_offset": data_begin - BLOCK_HEAD_SIZE,
             "compressed_len": block.len,
             "raw_indexL": block.indexL,
             "indexL": logical_begin_step,
@@ -787,17 +1015,14 @@ def parse_tpb(tpb_path: Path, include_row_wounds: bool = False) -> dict[str, Any
                 )
 
         blocks.append(block_info)
-        logical_begin_step += block.row
-        offset = data_end
-        block_index += 1
 
     return {
         "tpb": str(tpb_path),
         "device_num": device_num,
         "is_pt": is_pt,
         "step_mm": head.step,
-        "block_count": block_index,
-        "logical_step_count": logical_begin_step,
+        "block_count": len(blocks),
+        "logical_step_count": sum(block["row_count"] for block in blocks),
         "embedded_wound_count": len(wounds),
         "blocks": blocks,
         "wounds": wounds,
@@ -838,59 +1063,7 @@ def main() -> None:
 
     if args.brief_csv:
         args.brief_csv.parent.mkdir(parents=True, exist_ok=True)
-        with args.brief_csv.open("w", encoding="utf-8", newline="") as f:
-            writer = csv.writer(f)
-            writer.writerow(
-                [
-                    "indexL",
-                    "walk",
-                    "伤损位置",
-                    "伤损类型",
-                    "伤损程度",
-                    "place_code",
-                    "block",
-                    "step_in_block",
-                    "raw_step",
-                    "type_code",
-                    "degree_code",
-                    "place_source",
-                    "type_source",
-                    "degree_source",
-                    "embedded_type_code",
-                    "embedded_other",
-                    "is_curve",
-                    "is_bridge",
-                    "is_tunnel",
-                    "is_fork",
-                ]
-            )
-            for wound in result["wounds"]:
-                line_wound2 = wound["line_wound2"] or {}
-                export_fields = wound.get("wound_export", {})
-                writer.writerow(
-                    [
-                        wound["indexL"],
-                        wound["walk"],
-                        export_fields.get("place_label", "未知"),
-                        export_fields.get("type_label", ""),
-                        export_fields.get("degree_label", "未知"),
-                        export_fields.get("place_code", ""),
-                        wound["block"],
-                        wound["step_in_block"],
-                        wound["raw_step"],
-                        export_fields.get("type_code", ""),
-                        export_fields.get("degree_code", ""),
-                        export_fields.get("place_source", "unknown"),
-                        export_fields.get("type_source", "unknown"),
-                        export_fields.get("degree_source", "unknown"),
-                        line_wound2.get("type_code", ""),
-                        line_wound2.get("other", ""),
-                        int(wound["is_curve"]),
-                        int(wound["is_bridge"]),
-                        int(wound["is_tunnel"]),
-                        int(wound["is_fork"]),
-                    ]
-                )
+        args.brief_csv.write_text(format_brief_csv(result), encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DataSolveNY Python Visual Console</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="hero panel">
+        <div>
+          <p class="eyebrow">DataSolveNY_python</p>
+          <h1>轨伤检测可视化控制台</h1>
+          <p class="hero-copy">
+            直接在浏览器里完成 tpB/ptB 文件分析、结果总览、伤损列表筛选和局部波形热力图查看。
+          </p>
+        </div>
+        <div class="hero-side">
+          <div class="hero-chip">前端一键分析</div>
+          <div class="hero-chip muted">基于当前 Python 解析链路</div>
+        </div>
+      </header>
+
+      <section class="panel control-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Input</p>
+            <h2>分析入口</h2>
+          </div>
+          <div id="status-pill" class="status-pill">等待输入</div>
+        </div>
+        <div class="control-grid">
+          <label class="field">
+            <span>tpB / ptB 路径</span>
+            <input id="tpb-path" list="sample-tpbs" placeholder="/path/to/file.tpB" />
+            <datalist id="sample-tpbs"></datalist>
+          </label>
+          <div class="control-actions">
+            <button id="sample-btn" class="ghost">载入样例</button>
+            <button id="analyze-btn" class="primary">开始分析</button>
+            <button id="download-json-btn" class="ghost" disabled>下载 JSON</button>
+            <button id="download-csv-btn" class="ghost" disabled>下载 CSV</button>
+          </div>
+          <label class="field compact">
+            <span>局部窗口半径</span>
+            <input id="radius-input" type="number" min="8" max="240" step="4" value="48" />
+          </label>
+        </div>
+      </section>
+
+      <section class="dashboard">
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Summary</p>
+              <h2>文件概览</h2>
+            </div>
+          </div>
+          <div id="summary-grid" class="summary-grid empty-state">
+            尚未分析文件
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Stats</p>
+              <h2>伤损统计</h2>
+            </div>
+          </div>
+          <div class="stats-columns">
+            <div>
+              <h3>伤损程度</h3>
+              <div id="degree-stats" class="stat-list"></div>
+            </div>
+            <div>
+              <h3>伤损类型</h3>
+              <div id="type-stats" class="stat-list"></div>
+            </div>
+            <div>
+              <h3>场景标记</h3>
+              <div id="env-stats" class="chip-list"></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Timeline</p>
+            <h2>沿里程伤损分布</h2>
+          </div>
+        </div>
+        <canvas id="timeline-canvas" class="timeline-canvas"></canvas>
+      </section>
+
+      <section class="workspace">
+        <article class="panel table-panel">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Table</p>
+              <h2>伤损列表</h2>
+            </div>
+            <label class="field table-filter">
+              <span>筛选</span>
+              <input id="filter-input" placeholder="按位置 / 类型 / 程度搜索" />
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>indexL</th>
+                  <th>里程</th>
+                  <th>位置</th>
+                  <th>类型</th>
+                  <th>程度</th>
+                  <th>环境</th>
+                </tr>
+              </thead>
+              <tbody id="wound-table-body">
+                <tr>
+                  <td colspan="6" class="empty-row">分析后显示伤损列表</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel detail-panel">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Detail</p>
+              <h2>局部可视化</h2>
+            </div>
+          <div id="layer-tabs" class="layer-tabs">
+              <button data-layer="draw1" class="active">Draw1</button>
+              <button data-layer="draw2">Draw2</button>
+              <button data-layer="alarm">Alarm</button>
+              <button data-layer="weight">Weight</button>
+              <button data-layer="wound_bits">Wound Bits</button>
+            </div>
+          </div>
+
+          <div id="detail-card" class="detail-card empty-state">
+            选择一条伤损记录后显示局部热力图
+          </div>
+          <canvas id="heatmap-canvas" class="heatmap-canvas"></canvas>
+          <div class="legend-row">
+            <span class="legend-swatch low"></span>
+            <span>低</span>
+            <span class="legend-swatch high"></span>
+            <span>高</span>
+            <span class="legend-note">橙色竖线表示当前选中的中心步，青色描边表示该点存在行级伤损命中。</span>
+          </div>
+          <pre id="detail-json" class="detail-json">尚未加载局部窗口</pre>
+        </article>
+      </section>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
