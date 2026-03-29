@@ -14,7 +14,7 @@ DEFAULT_OUTPUT = DEFAULT_RUNTIME / "wounds.json"
 DEFAULT_RUNNER = PYROOT / "build" / "datasolve_runner"
 DEFAULT_BUILD_SCRIPT = PYROOT / "build.sh"
 DEFAULT_DATASOLVE_ROOT = (PYROOT.parent / "DataSolveNY").resolve()
-DEFAULT_SAMPLE_TPB = Path("/home/fit/zhangcs/WORK/cs/kyy/rail/210511Q0823DLN_0000_PT66666.tpB")
+DEFAULT_SAMPLE_TPB = Path("/WORK/PUBLIC/zhangcs_work/cs/kyy/rail/210511Q0823DLN_0000_PT66666.tpB")
 
 
 def resolve_default_tpb() -> Path | None:

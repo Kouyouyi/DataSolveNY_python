@@ -1,8 +1,10 @@
 #include "stdafx.h"
 #include "DataSolveLib.h"
 
+#include <cerrno>
 #include <cstdlib>
 #include <fstream>
+#include <iconv.h>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -10,13 +12,167 @@
 
 namespace {
 
+bool IsValidUtf8(const std::string& input)
+{
+    std::size_t i = 0;
+    while (i < input.size())
+    {
+        unsigned char ch = static_cast<unsigned char>(input[i]);
+        if (ch <= 0x7F)
+        {
+            ++i;
+            continue;
+        }
+
+        std::size_t length = 0;
+        if ((ch & 0xE0) == 0xC0)
+        {
+            if (ch < 0xC2)
+            {
+                return false;
+            }
+            length = 2;
+        }
+        else if ((ch & 0xF0) == 0xE0)
+        {
+            length = 3;
+        }
+        else if ((ch & 0xF8) == 0xF0)
+        {
+            if (ch > 0xF4)
+            {
+                return false;
+            }
+            length = 4;
+        }
+        else
+        {
+            return false;
+        }
+
+        if (i + length > input.size())
+        {
+            return false;
+        }
+        for (std::size_t j = 1; j < length; ++j)
+        {
+            if ((static_cast<unsigned char>(input[i + j]) & 0xC0) != 0x80)
+            {
+                return false;
+            }
+        }
+
+        if (length == 3)
+        {
+            unsigned char ch1 = static_cast<unsigned char>(input[i + 1]);
+            if (ch == 0xE0 && ch1 < 0xA0)
+            {
+                return false;
+            }
+            if (ch == 0xED && ch1 >= 0xA0)
+            {
+                return false;
+            }
+        }
+        else if (length == 4)
+        {
+            unsigned char ch1 = static_cast<unsigned char>(input[i + 1]);
+            if (ch == 0xF0 && ch1 < 0x90)
+            {
+                return false;
+            }
+            if (ch == 0xF4 && ch1 >= 0x90)
+            {
+                return false;
+            }
+        }
+
+        i += length;
+    }
+    return true;
+}
+
+std::string ConvertEncoding(const std::string& input, const char* from_encoding)
+{
+    iconv_t converter = iconv_open("UTF-8", from_encoding);
+    if (converter == reinterpret_cast<iconv_t>(-1))
+    {
+        return {};
+    }
+
+    std::size_t in_left = input.size();
+    std::size_t out_left = input.size() * 4 + 32;
+    std::string output(out_left, '\0');
+
+    char* in_buf = const_cast<char*>(input.data());
+    char* out_buf = output.data();
+    while (in_left > 0)
+    {
+        std::size_t ret = iconv(converter, &in_buf, &in_left, &out_buf, &out_left);
+        if (ret != static_cast<std::size_t>(-1))
+        {
+            continue;
+        }
+
+        if (errno == E2BIG)
+        {
+            std::size_t used = output.size() - out_left;
+            output.resize(output.size() * 2);
+            out_buf = output.data() + used;
+            out_left = output.size() - used;
+            continue;
+        }
+
+        iconv_close(converter);
+        return {};
+    }
+
+    iconv_close(converter);
+    output.resize(output.size() - out_left);
+    return output;
+}
+
+std::string NormalizeText(const char* s, bool* used_binary_escape = nullptr)
+{
+    if (used_binary_escape != nullptr)
+    {
+        *used_binary_escape = false;
+    }
+    if (s == nullptr)
+    {
+        return {};
+    }
+
+    std::string raw(s);
+    if (raw.empty() || IsValidUtf8(raw))
+    {
+        return raw;
+    }
+
+    std::string converted = ConvertEncoding(raw, "GB18030");
+    if (!converted.empty() && IsValidUtf8(converted))
+    {
+        return converted;
+    }
+
+    if (used_binary_escape != nullptr)
+    {
+        *used_binary_escape = true;
+    }
+    return raw;
+}
+
 std::string JsonEscape(const char* s)
 {
+    bool binary_escape = false;
+    std::string text = NormalizeText(s, &binary_escape);
     std::ostringstream out;
     out << '"';
-    if (s != nullptr)
+    if (!text.empty())
     {
-        for (const unsigned char* p = reinterpret_cast<const unsigned char*>(s); *p != '\0'; ++p)
+        for (const unsigned char* p = reinterpret_cast<const unsigned char*>(text.data());
+             p != reinterpret_cast<const unsigned char*>(text.data() + text.size());
+             ++p)
         {
             switch (*p)
             {
@@ -28,7 +184,7 @@ std::string JsonEscape(const char* s)
             case '\r': out << "\\r"; break;
             case '\t': out << "\\t"; break;
             default:
-                if (*p < 0x20)
+                if (*p < 0x20 || (binary_escape && *p >= 0x80))
                 {
                     char buf[8];
                     std::snprintf(buf, sizeof(buf), "\\u%04x", *p);

@@ -76,13 +76,17 @@ typedef CONTEXT* PCONTEXT;
 #define MAX_COMPUTERNAME_LENGTH 256
 #endif
 
-#ifndef min
-#define min(a, b) (((a) < (b)) ? (a) : (b))
-#endif
+template <typename T, typename U>
+inline auto min(T a, U b) -> decltype((a < b) ? a : b)
+{
+    return (a < b) ? a : b;
+}
 
-#ifndef max
-#define max(a, b) (((a) > (b)) ? (a) : (b))
-#endif
+template <typename T, typename U>
+inline auto max(T a, U b) -> decltype((a > b) ? a : b)
+{
+    return (a > b) ? a : b;
+}
 
 #ifndef STD_OUTPUT_HANDLE
 #define STD_OUTPUT_HANDLE ((DWORD)-11)
@@ -134,6 +138,69 @@ inline int CreateDirectoryA(const char* path, void*)
 inline int DeleteFileA(const char* path)
 {
     return std::remove(path) == 0;
+}
+
+inline int CopyFileA(const char* existing_path, const char* new_path, int fail_if_exists)
+{
+    if (fail_if_exists)
+    {
+        struct stat st {};
+        if (::stat(new_path, &st) == 0)
+        {
+            return 0;
+        }
+    }
+
+    FILE* src = std::fopen(existing_path, "rb");
+    if (src == nullptr)
+    {
+        return 0;
+    }
+
+    FILE* dst = std::fopen(new_path, "wb");
+    if (dst == nullptr)
+    {
+        std::fclose(src);
+        return 0;
+    }
+
+    char buffer[64 * 1024];
+    bool ok = true;
+    while (true)
+    {
+        size_t read_count = std::fread(buffer, 1, sizeof(buffer), src);
+        if (read_count > 0 && std::fwrite(buffer, 1, read_count, dst) != read_count)
+        {
+            ok = false;
+            break;
+        }
+        if (read_count < sizeof(buffer))
+        {
+            if (std::ferror(src) != 0)
+            {
+                ok = false;
+            }
+            break;
+        }
+    }
+
+    if (std::fflush(dst) != 0)
+    {
+        ok = false;
+    }
+
+    if (std::fclose(dst) != 0)
+    {
+        ok = false;
+    }
+    std::fclose(src);
+
+    if (!ok)
+    {
+        std::remove(new_path);
+        return 0;
+    }
+    return 1;
 }
 
 inline HANDLE GetStdHandle(DWORD)

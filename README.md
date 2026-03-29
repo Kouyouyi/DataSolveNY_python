@@ -1,36 +1,63 @@
 # DataSolveNY_python
 
-`DataSolveNY_python` 是一个面向 `tpB/ptB` 轨伤数据文件的辅助分析项目，当前包含两条使用路径：
+`DataSolveNY_python` 是一个面向 `tpB/ptB` 轨伤数据的本地分析项目。当前版本补上了与原版 `DataSolveNY/JudgeEx/PosJudgeDlg` 风格一致的浏览器前端，可以在网页里一键分析、浏览超声可视化，并把 C++ 判伤结果直接框在波形图上。
 
-1. `parse_tpb_wounds.py`
-   纯 Python 解析文件内嵌的伤损标记，适合做结构化导出、批量筛选和排查。
+## 当前能力
+
+本项目现在有 3 条主要使用路径：
+
+1. `ui_server.py` + `webui/`
+   启动本地 Web 界面。页面布局按原版 `JudgeEx/PosJudgeDlg` 重建，主图和放大图都是超声 `Draw1` 可视化，伤损框直接来自原 C++ 判伤结果。
 2. `run_analysis.py` + `src/runner.cpp`
-   调用上级 `DataSolveNY` C++ 库，导出更接近原项目 `Wound4Nodejs` 的完整分析结果。
+   调用上级 `DataSolveNY` C++ 判伤逻辑，输出接近原 `Wound4Nodejs` 的 JSON 结果。
+3. `parse_tpb_wounds.py`
+   纯 Python 解析 `tpB/ptB` 文件结构和内嵌标记，适合做结构化导出、块级/步级排查。
 
-另外，本项目现在还提供一个浏览器前端：
+## 界面说明
 
-3. `ui_server.py` + `webui/`
-   启动本地 Web 控制台，在浏览器里一键分析、查看伤损统计、列表和局部热力图。
+浏览器端现在不是通用仪表盘，而是按原版 `JudgeEx` 的交互方式做的：
 
-## 目录说明
+- 顶部：文件路径、样例、解析按钮、进度和耗时
+- 左侧：伤损类型列表和勾选过滤
+- 中间主画布：相邻米块超声图
+- 右侧画布：当前伤损附近的局部放大图
+- 下方：伤损数量、报警数量、作业里程、工作总量、数据类型、米块、步进、里程、核对进度
+- 结果区：`智能判定结果` 和详细判据文本
+- 导航：上一条、下一条、导出 JSON、导出 CSV
 
-- `parse_tpb_wounds.py`：解析 `tpB/ptB` 文件头、数据块、`B_MARK/B_WOUND/B_WOUND2`，输出 JSON，可选导出简表 CSV。
-- `run_analysis.py`：命令行封装，自动构建并调用 `build/datasolve_runner`。
-- `ui_server.py`：本地 Web 服务，提供分析、导出和局部可视化接口。
-- `webui/`：浏览器前端页面与静态资源。
-- `build.sh`：编译 `src/runner.cpp`，依赖旁边的 `DataSolveNY` 项目源码。
-- `src/runner.cpp`：把 `DataSolveNY` 的分析结果导出为 JSON。
-- `TPB_PARSE_LOGIC.md`：Python 解析逻辑与原 C++ 代码的映射说明。
-- `compat/`：Linux 下编译原 Windows 风格头文件所需的兼容层。
+键盘操作也对齐了原逻辑：
+
+- `Space` 或 `ArrowLeft`：下一条伤损
+- `ArrowRight`：上一条伤损
+
+## 可视化数据来源
+
+前端展示使用了两条链路的组合结果：
+
+- 波形底图：来自 `parse_tpb_wounds.py` 对 `tpB/ptB` 的解析，按原版 `ReadABData`/`DrawData` 方式组织相邻米块和 `Draw1` 位图
+- 伤损框、类型、等级、判据：来自 `build/datasolve_runner` 调用原 `DataSolveNY` C++ 判伤逻辑后的结果
+
+因此页面上看到的是原版风格的超声图，并且伤损会直接以红框叠加在图上。
+
+## 目录
+
+- `ui_server.py`：本地 HTTP 服务，提供页面、分析、定位和导出接口
+- `webui/`：JudgeEx 风格前端静态资源
+- `run_analysis.py`：命令行封装，自动构建并调用 `datasolve_runner`
+- `src/runner.cpp`：把 C++ 判伤结果导出为 UTF-8 JSON
+- `build.sh`：在 Linux 下编译 `datasolve_runner`
+- `parse_tpb_wounds.py`：纯 Python 解析 `tpB/ptB`
+- `compat/`：为上级 Windows 风格 C++ 代码提供兼容层
+- `TPB_PARSE_LOGIC.md`：Python 解析逻辑和原工程字段映射
 
 ## 环境要求
 
 - Linux
 - Python 3.9+
-- `g++`（支持 C++17）
-- 原始 C++ 项目 `DataSolveNY`
+- `g++`，支持 C++17
+- 上级 `DataSolveNY` 源码
 
-默认情况下，`build.sh` 会优先寻找当前目录旁边的 `../DataSolveNY`。如果你的目录结构不同，请显式设置环境变量：
+默认会优先寻找当前目录旁边的 `../DataSolveNY`。如果你的目录结构不同，先设置：
 
 ```bash
 export DATASOLVE_ROOT=/path/to/DataSolveNY
@@ -38,78 +65,44 @@ export DATASOLVE_ROOT=/path/to/DataSolveNY
 
 ## 快速开始
 
-### 0. 启动浏览器前端
+### 1. 启动 Web 界面
 
-如果你希望像原项目那样通过界面一键操作，推荐直接启动本地 Web 控制台：
+通常直接启动本地服务即可：
 
 ```bash
 python3 ui_server.py --host 127.0.0.1 --port 8765
 ```
 
-然后在浏览器打开：
+如果当前机器上的 `python3` 指向了会卡住的自动挂载环境，可以直接使用这个解释器：
+
+```bash
+/WORK/PUBLIC/zhangcs_work/miniconda3/envs/kyy-ctrl-world/bin/python3.11 ui_server.py --host 127.0.0.1 --port 8765
+```
+
+浏览器打开：
 
 ```text
 http://127.0.0.1:8765
 ```
 
-当前前端支持：
+使用步骤：
 
-- 输入 `tpB/ptB` 文件路径后一键分析
-- 展示文件概览、伤损程度统计、类型统计和沿里程分布
-- 以表格浏览全部伤损记录
-- 点击单条伤损，查看局部 `Draw1/Draw2/Alarm/Weight/Wound Bits` 热力图
-- 直接下载当前分析对应的 JSON 与简表 CSV
+1. 输入 `tpB/ptB` 文件路径，或点击“样例”
+2. 点击“解析”
+3. 在左侧勾选伤损类型做筛选
+4. 用按钮或键盘切换当前伤损
+5. 在主图和放大图里查看超声图及红色伤损框
+6. 需要落盘时导出 `JSON` 或 `CSV`
 
-这个浏览器前端当前接的是 `parse_tpb_wounds.py` 的解析链路，也就是“文件内嵌伤损解析 + 可视化”。
+### 2. 直接运行 C++ 判伤
 
-### 1. 纯 Python 解析内嵌伤损
-
-最常用的方式是直接解析 `tpB/ptB` 文件中的内嵌伤损标记：
-
-```bash
-python3 parse_tpb_wounds.py /home/fit/zhangcs/WORK/cs/kyy/rail/210511Q0823DLN_0000_PT66666.tpB \
-  -o runtime/file_embedded_wounds.json \
-  --brief-csv runtime/file_embedded_wounds_brief.csv
-```
-
-如果你还想把每一行 `B_POINT` 里的逐通道伤损命中一起导出，可以加上：
+如果只想拿原 C++ 判伤结果：
 
 ```bash
-python3 parse_tpb_wounds.py /path/to/file.tpB \
-  --include-row-wounds \
-  -o runtime/file_embedded_wounds_full.json
+python3 run_analysis.py /path/to/file.tpB -o runtime/wounds.json
 ```
 
-输出 JSON 顶层字段包括：
-
-- `device_num`：设备编号，例如 `PT66666`
-- `is_pt`：是否为 `PT` 数据
-- `block_count`：解析到的数据块数
-- `logical_step_count`：逻辑步数总数
-- `embedded_wound_count`：命中的内嵌伤损步数
-- `wounds`：逐步导出的伤损记录
-
-其中 `wounds[*].wound_export` 已整理出便于下游使用的：
-
-- `place_code` / `place_label`
-- `type_code` / `type_label`
-- `degree_code` / `degree_label`
-- `place_source` / `type_source` / `degree_source`
-
-### 2. 调用原 C++ 分析逻辑
-
-如果你需要调用 `DataSolveNY` 原始分析库，并且上级 `DataSolveNY` 源码在当前机器上可以成功编译，可以直接用：
-
-```bash
-python3 run_analysis.py /path/to/file.tpB \
-  -o runtime/wounds.json
-```
-
-当 `build/datasolve_runner` 不存在时，脚本会自动执行 `build.sh` 构建；如果不希望自动构建，可以加：
-
-```bash
-python3 run_analysis.py /path/to/file.tpB --skip-build
-```
+第一次运行如果没有 `build/datasolve_runner`，脚本会自动调用 `build.sh`。
 
 也可以先手动构建：
 
@@ -117,68 +110,86 @@ python3 run_analysis.py /path/to/file.tpB --skip-build
 bash build.sh
 ```
 
-再执行分析：
+然后显式指定 runner：
 
 ```bash
-python3 run_analysis.py /path/to/file.tpB \
+python3 run_analysis.py \
+  /path/to/file.tpB \
   --runner build/datasolve_runner \
   --workdir runtime \
   -o runtime/wounds.json
 ```
 
-可选参数：
+### 3. 纯 Python 解析文件内嵌标记
 
-- `--datasolve-root /path/to/DataSolveNY`：指定原始 `DataSolveNY` 项目根目录
-- `--build-script /path/to/build.sh`：指定构建脚本
-- `--runner /path/to/datasolve_runner`：指定已编译的 runner
-- `--workdir /path/to/runtime`：指定 runner 工作目录
+如果只需要文件结构和内嵌标记：
 
-## 当前机器上的样例数据
+```bash
+python3 parse_tpb_wounds.py /path/to/file.tpB \
+  -o runtime/file_embedded_wounds.json \
+  --brief-csv runtime/file_embedded_wounds_brief.csv
+```
 
-当前环境下存在一个可直接使用的样例文件：
+## 当前机器上的可运行样例
+
+当前环境下可直接使用：
 
 ```text
-/home/fit/zhangcs/WORK/cs/kyy/rail/210511Q0823DLN_0000_PT66666.tpB
+/WORK/PUBLIC/zhangcs_work/cs/kyy/rail/210511Q0823DLN_0000_PT66666.tpB
 ```
 
 例如：
 
 ```bash
-python3 parse_tpb_wounds.py \
-  /home/fit/zhangcs/WORK/cs/kyy/rail/210511Q0823DLN_0000_PT66666.tpB \
-  -o runtime/pt66666_tpb_embedded_wounds.json \
-  --brief-csv runtime/pt66666_tpb_embedded_wounds_brief.csv
+/WORK/PUBLIC/zhangcs_work/miniconda3/envs/kyy-ctrl-world/bin/python3.11 ui_server.py --host 127.0.0.1 --port 8765
 ```
 
-如果后续修好 C++ 编译链路，也可以直接运行：
+或：
 
 ```bash
-python3 run_analysis.py
+python3 run_analysis.py \
+  /WORK/PUBLIC/zhangcs_work/cs/kyy/rail/210511Q0823DLN_0000_PT66666.tpB \
+  -o runtime/pt66666_cpp_wounds.json
 ```
 
-当默认样例文件存在时，`run_analysis.py` 会自动使用它。
+当默认样例文件存在时，`run_analysis.py` 可以不传位置参数，直接使用这个样例。
+
+## Web 接口
+
+`ui_server.py` 主要提供这些接口：
+
+- `GET /api/config`：返回默认样例、项目路径、runner 是否可用
+- `POST /api/analyze`：执行完整分析，返回 JudgeEx 前端所需的全部数据
+- `POST /api/window`：按 `wound_index` 返回当前伤损附近的相邻米块波形和画框数据
+- `GET /api/export/json`：导出当前分析 JSON
+- `GET /api/export/csv`：导出当前分析 CSV
+
+## 构建和验证
+
+按 2026-03-29 在当前机器上的实测：
+
+- `bash build.sh` 可以成功构建 `build/datasolve_runner`
+- `run_analysis.py` 可以调用 C++ 判伤并输出 UTF-8 JSON
+- `ui_server.py` 可以正常提供 JudgeEx 风格页面和导出接口
+- 样例 `PT66666.tpB` 的 C++ 判伤结果为 `816` 条
+
+`build.sh` 目前会对上级 `DataSolveNY` 的少量源码做临时兼容补丁，以便在 Linux 下编译。构建过程中仍会出现较多来自上游代码的 warning，这些 warning 在当前环境下不影响 runner 产出。
 
 ## 输出差异
 
-这三条路径的目标不同：
+三条链路的目标不同，结果数量不一定一致，这是预期行为：
 
 - `ui_server.py`
-  基于 `parse_tpb_wounds.py` 提供浏览器端的一键分析和局部可视化。
-- `parse_tpb_wounds.py`
-  复现的是 `tpB/ptB` 文件解析、解压和文件内嵌伤损标记解码流程。
+  页面主入口。底图来自 Python 解析，伤损框和判据来自 C++ 判伤。
 - `run_analysis.py`
-  调用的是 `DataSolveNY` 原始 C++ 伤损分析逻辑，输出的是更接近最终离线判伤结果的 JSON。
+  只输出原 C++ 判伤结果。
+- `parse_tpb_wounds.py`
+  只解析文件内嵌标记，不等价于完整离线判伤引擎。
 
-因此两者输出数量和字段不一定一致，这是预期行为。
+## 已知说明
 
-## 已知限制
+- 浏览器界面优先对齐桌面版 `JudgeEx/PosJudgeDlg` 的桌面使用方式，桌面体验优先于移动端
+- 页面上的红框坐标使用原版 `DrawData`/`DrawData2` 同一套矩形公式
+- 部分 `result` 文本与 `type_label` 不完全相同，这来自原 C++ 判伤结果本身，不是前端重新推断的
 
-- `ui_server.py` 当前展示的是 Python 解析链路的结果，不是 `DataSolveNY` 原始 C++ 全量判伤结果。
-- `parse_tpb_wounds.py` 目前不是完整的离线判伤引擎，只覆盖文件内嵌标记解析，不覆盖 `Judge.cpp`、`hole.cpp`、`holeCore.cpp`、`CRHPE.cpp` 中的完整判伤逻辑。
-- `run_analysis.py` 的构建依赖外部 `DataSolveNY` 源码，缺失时无法编译 `datasolve_runner`。
-- 按 2026-03-29 在当前机器上的实测，`parse_tpb_wounds.py` 可以成功解析样例 `PT66666.tpB`；但 `bash build.sh` 仍会因为上级 `DataSolveNY` 源码的字符编码和兼容头问题而编译失败，所以 `run_analysis.py` 目前还不能在这个环境里直接跑通。
-- `--include-row-wounds` 会显著增加输出体积和运行时间，通常只建议在排查单个文件时使用。
-
-## 进一步说明
-
-若需要核对 Python 解析和原 C++ 工程之间的字段来源，请查看 [TPB_PARSE_LOGIC.md](/home/fit/zhangcs/WORK/cs/kyy/rail/DataSolveNY_python/TPB_PARSE_LOGIC.md)。
+如需核对 Python 解析字段来源，可查看 [TPB_PARSE_LOGIC.md](/WORK/PUBLIC/zhangcs_work/cs/kyy/rail/DataSolveNY_python/TPB_PARSE_LOGIC.md)。
