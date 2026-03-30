@@ -1,0 +1,176 @@
+17:13:14 SetFile E:/WORK/Data/testData3/210106_16201.ptB
+17:13:14 SetFile Finish
+17:13:14 Begin Analyse
+17:13:14 AnalyseThread Begin
+17:13:14 米块：91，步进：222有回退标记，但步进错误
+17:13:14 米块：195，步进：165有回退标记，但步进错误
+17:13:14 米块：235，步进：117有回退标记，但步进错误
+17:13:14 米块：247，步进：113有回退标记，但步进错误
+17:13:14 米块：259，步进：157有回退标记，但步进错误
+17:13:14 米块：260，步进：304有回退标记，但步进错误
+17:13:14 米块：270，步进：341有回退标记，但步进错误
+17:13:14 米块：271，步进：374有回退标记，但步进错误
+17:13:14 米块：273，步进：124有回退标记，但步进错误
+17:13:14 米块：276，步进：48有回退标记，但步进错误
+17:13:14 米块：278，步进：339有回退标记，但步进错误
+17:13:14 米块：280，步进：15有回退标记，但步进错误
+17:13:14 米块：281，步进：76有回退标记，但步进错误
+17:13:15 米块：527，步进：193有回退标记，但步进错误
+17:13:15 米块：1396，步进：64有回退标记，但步进错误
+17:13:15 米块：2086，步进：179有回退标记，但步进错误
+17:13:15 LoseCouple Finish
+17:13:15 GetAlarmDefectSignData Finish
+17:13:15 LoseDetect Finish
+17:13:15 AnalyseBody 0 -> 20, btIndex = -1, Len = 21
+17:13:15 AnalyseBody 21 -> 41, btIndex = -1, Len = 21
+17:13:15 AnalyseBody 42 -> 62, btIndex = -1, Len = 21
+17:13:15 AnalyseBody 63 -> 83, btIndex = -1, Len = 21
+17:13:15 AnalyseBody 84 -> 104, btIndex = -1, Len = 21
+17:13:15 AnalyseBody 105 -> 127, btIndex = -1, Len = 23
+17:13:15 AnalyseBody 128 -> 148, btIndex = -1, Len = 21
+17:13:15 AnalyseBody 149 -> 162, btIndex = -1, Len = 14
+17:13:15 AnalyseBody 163 -> 184, btIndex = -1, Len = 22
+17:13:15 AnalyseBody 185 -> 203, btIndex = -1, Len = 19
+17:13:15 AnalyseBody 204 -> 223, btIndex = -1, Len = 20
+17:13:15 AnalyseBody 224 -> 249, btIndex = -1, Len = 26
+17:13:15 AnalyseBody 250 -> 271, btIndex = -1, Len = 22
+17:13:15 AnalyseBody 272 -> 292, btIndex = -1, Len = 21
+17:13:15 AnalyseBody 293 -> 317, btIndex = -1, Len = 25
+17:13:15 AnalyseBody 318 -> 345, btIndex = -1, Len = 28
+17:13:15 AnalyseBody 346 -> 367, btIndex = -1, Len = 22
+17:13:16 AnalyseBody 368 -> 388, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 389 -> 409, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 410 -> 430, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 431 -> 451, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 452 -> 471, btIndex = -1, Len = 20
+17:13:16 AnalyseBody 472 -> 494, btIndex = -1, Len = 23
+17:13:16 AnalyseBody 495 -> 515, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 516 -> 536, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 537 -> 557, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 558 -> 578, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 579 -> 599, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 600 -> 620, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 621 -> 641, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 642 -> 664, btIndex = -1, Len = 23
+17:13:16 AnalyseBody 665 -> 685, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 686 -> 705, btIndex = -1, Len = 20
+17:13:16 AnalyseBody 706 -> 726, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 727 -> 747, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 748 -> 768, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 769 -> 789, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 790 -> 810, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 811 -> 831, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 832 -> 852, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 853 -> 873, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 874 -> 893, btIndex = -1, Len = 20
+17:13:16 AnalyseBody 894 -> 914, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 915 -> 935, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 936 -> 955, btIndex = -1, Len = 20
+17:13:16 AnalyseBody 956 -> 976, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 977 -> 997, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 998 -> 1018, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 1019 -> 1039, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 1040 -> 1060, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 1061 -> 1081, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 1082 -> 1102, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 1103 -> 1123, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 1124 -> 1144, btIndex = -1, Len = 21
+17:13:16 AnalyseBody 1145 -> 1166, btIndex = -1, Len = 22
+17:13:17 AnalyseBody 1167 -> 1187, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1188 -> 1212, btIndex = -1, Len = 25
+17:13:17 AnalyseBody 1213 -> 1233, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1234 -> 1249, btIndex = -1, Len = 16
+17:13:17 AnalyseBody 1250 -> 1272, btIndex = -1, Len = 23
+17:13:17 AnalyseBody 1273 -> 1292, btIndex = -1, Len = 20
+17:13:17 AnalyseBody 1293 -> 1319, btIndex = -1, Len = 27
+17:13:17 AnalyseBody 1320 -> 1343, btIndex = -1, Len = 24
+17:13:17 AnalyseBody 1344 -> 1359, btIndex = -1, Len = 16
+17:13:17 AnalyseBody 1360 -> 1380, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1381 -> 1401, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1402 -> 1422, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1423 -> 1443, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1444 -> 1465, btIndex = -1, Len = 22
+17:13:17 AnalyseBody 1466 -> 1485, btIndex = -1, Len = 20
+17:13:17 AnalyseBody 1486 -> 1506, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1507 -> 1527, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1528 -> 1549, btIndex = -1, Len = 22
+17:13:17 AnalyseBody 1550 -> 1570, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1571 -> 1591, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1592 -> 1608, btIndex = -1, Len = 17
+17:13:17 AnalyseBody 1609 -> 1635, btIndex = -1, Len = 27
+17:13:17 AnalyseBody 1636 -> 1658, btIndex = -1, Len = 23
+17:13:17 AnalyseBody 1659 -> 1678, btIndex = -1, Len = 20
+17:13:17 AnalyseBody 1679 -> 1698, btIndex = -1, Len = 20
+17:13:17 AnalyseBody 1699 -> 1719, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1720 -> 1740, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1741 -> 1761, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1762 -> 1782, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1783 -> 1803, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1804 -> 1824, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1825 -> 1845, btIndex = -1, Len = 21
+17:13:17 AnalyseBody 1846 -> 1866, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 1867 -> 1887, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 1888 -> 1908, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 1909 -> 1929, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 1930 -> 1950, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 1951 -> 1971, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 1972 -> 1992, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 1993 -> 2013, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2014 -> 2036, btIndex = -1, Len = 23
+17:13:18 AnalyseBody 2037 -> 2056, btIndex = -1, Len = 20
+17:13:18 AnalyseBody 2057 -> 2081, btIndex = -1, Len = 25
+17:13:18 AnalyseBody 2082 -> 2102, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2103 -> 2123, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2124 -> 2144, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2145 -> 2165, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2166 -> 2186, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2187 -> 2207, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2208 -> 2228, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2229 -> 2249, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2250 -> 2270, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2271 -> 2291, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2292 -> 2312, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2313 -> 2333, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2334 -> 2354, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2355 -> 2375, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2376 -> 2396, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2397 -> 2417, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2418 -> 2438, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2439 -> 2459, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2460 -> 2480, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2481 -> 2501, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2502 -> 2522, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2523 -> 2543, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2544 -> 2564, btIndex = -1, Len = 21
+17:13:18 AnalyseBody 2565 -> 2568, btIndex = -1, Len = 4
+17:13:18 FilterByCombineSameTypePrev Finish
+17:13:18 Match Finish
+17:13:18 FilterByCombineSameType Finish
+IsTestEqu: 0
+17:13:18 FilterByHole Finish
+17:13:19 FilterByFork Finish
+17:13:19 FilterByCCHole Finish
+17:13:19 FilterBySkew Finish
+17:13:19 FilterBySmall Finish
+17:13:19 FilterBySameType Finish
+17:13:19 FilterBySmart Finish
+17:13:19 FilterByCombineHS Finish
+17:13:19 FilterByBackArea Finish
+17:13:19 FilterByFGWaist Finish
+17:13:19 FilterByHorizonalCrack Finish
+17:13:19 FilterByCombineFish Finish
+17:13:19 FilterByNoCR Finish
+17:13:19 FilterByVertical Finish
+17:13:19 FilterBottomCrack Finish
+17:13:19 Fish Finish
+17:13:19 reserve Finish
+17:13:19 Read DQFile Begin
+17:13:19 PointCount = 929143
+17:13:19 WaveFileSz=7433144, sz=8, pointcount=929143
+17:13:19 Read DQFile Finish
+17:13:19 ParseER Finish
+17:13:19 FilterByER Finish
+17:13:19 FilterByDoubleHole Finish
+17:13:19 FilterByFork2 Finish
+17:13:19 AnalyseThread Finish
+17:13:19 GetSolveInfoItemCount Begin17:13:19 GetSolveInfo Begin

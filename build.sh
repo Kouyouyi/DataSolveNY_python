@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PYROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-DEFAULT_ROOT="$(cd -- "$PYROOT/../DataSolveNY" 2>/dev/null && pwd -P || true)"
+DEFAULT_ROOT="$(cd -- "$PYROOT/DataSolveNY" 2>/dev/null && pwd -P || true)"
 ROOT="${DATASOLVE_ROOT:-$DEFAULT_ROOT}"
 
 if [[ -z "$ROOT" || ! -d "$ROOT/DataSolveYLib" ]]; then
