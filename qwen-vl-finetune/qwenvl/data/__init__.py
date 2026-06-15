@@ -26,12 +26,18 @@ VIDEOCHATGPT = {
     "data_path": "PATH_TO_VIDEOCHATGPT_DATA",
 }
 
+RAIL_TEST_100 = {
+    "annotation_path": "/home/fit/zhangcs/WORK/cs/kyy/datasets/dataset_test_100_qwen25vl.json",
+    "data_path": "",
+}
+
 data_dict = {
     "cambrian_737k": CAMBRIAN_737K,
     "cambrian_737k_pack": CAMBRIAN_737K_PACK,
     "mp_doc": MP_DOC,
     "clevr_mc": CLEVR_MC,
     "videochatgpt": VIDEOCHATGPT,
+    "rail_test_100": RAIL_TEST_100,
 }
 
 

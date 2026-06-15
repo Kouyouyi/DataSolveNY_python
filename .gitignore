@@ -1,0 +1,13 @@
+# Output
+output/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Compiled files
+*.so
+*.egg-info/
+dist/
+build/
